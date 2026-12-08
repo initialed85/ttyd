@@ -531,15 +531,14 @@ export class Xterm {
                     return;
                 }
             }
-            // Content follows the finger, so dragging down shows what is above it: a wheel up.
-            // Measured on the deployed front, and this sign was wrong before: with `lastY - y` a finger
-            // dragging UP produced deltaY +77, which xterm's `case 'wheel'` maps to CoreMouseAction.DOWN
-            // (=1) and the SGR encoder sends as `ESC[<65;..M` - a wheel *down*. tmux's root table then bound
-            // WheelDownPane, which at the bottom of the history does nothing, so the gesture that a thumb
-            // makes most (drag up to read older lines) scrolled nothing at all; only a downward drag moved
-            // the pane, and it moved it the wrong way. `y - lastY` gives drag-up a negative deltaY, which
-            // encodes as 64 (wheel up) and enters copy-mode as it should.
-            carry += y - lastY;
+            // Ed's convention (2026-12-03): direct-manipulation / web-page feel — thumb UP → NEWER
+            // content (toward bottom of history), thumb DOWN → OLDER content (toward top). This is the
+            // opposite of the old `y - lastY` sign, which made thumb UP → wheel UP → OLDER (classic
+            // terminal scroll). With `lastY - y`: thumb UP gives positive deltaY → xterm maps to
+            // CoreMouseAction.DOWN → tmux WheelDownPane → toward NEWER. Thumb DOWN gives negative
+            // deltaY → wheel UP → WheelUpPane → toward OLDER. Matches Surface 2 (xterm.js Viewport
+            // handleTouchMove, tmux mouse OFF) which already does `lastTouchY - pageY`.
+            carry += lastY - y;
             lastY = y;
             const step = TOUCH_SCROLL_LINES_PER_WHEEL * rowHeight();
             let reported = false;
